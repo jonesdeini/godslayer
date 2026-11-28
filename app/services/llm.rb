@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 module Llm
+  QuotaExceededError = Class.new StandardError
+
   def self.classify_title_prompt(title)
     <<~PROMPT
       Classify this eBay listing title as exactly one word: computer or part.

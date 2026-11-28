@@ -65,4 +65,18 @@ class ListingLabelerTest < ActiveSupport::TestCase
     assert_nil listing.reload.active_label
     assert_equal 1, sentry_events.size
   end
+
+  test "a quota error stops the run instead of failing every remaining listing" do
+    labeled = create_listing "v1|labeler-test-5|0"
+    unlabeled = create_listing "v1|labeler-test-6|0"
+    stub_request(:post, "https://api.anthropic.com/v1/messages")
+      .to_return(status: 200, body: { content: [ { type: "text", text: "computer" } ] }.to_json)
+      .then.to_return(status: 429, body: { error: { message: "rate limited" } }.to_json)
+
+    assert_raises(Llm::QuotaExceededError) { ListingLabeler.label_all limit: 10 }
+
+    assert_equal "computer", labeled.reload.active_label.label
+    assert_nil unlabeled.reload.active_label
+    assert_empty sentry_events
+  end
 end
