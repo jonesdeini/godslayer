@@ -6,6 +6,7 @@ require "fugit"
 class RecurringConfigTest < ActiveSupport::TestCase
   teardown do
     ENV.delete "SWEEP_INTERVAL_HOURS"
+    ENV.delete "LABEL_DAILY_LIMIT"
   end
 
   test "omits sweep_scheduler entirely when SWEEP_INTERVAL_HOURS is unset" do
@@ -34,6 +35,27 @@ class RecurringConfigTest < ActiveSupport::TestCase
 
     sweep_scheduler = production_schedule.fetch :sweep_scheduler
     assert_equal 3_600, Fugit::Nat.parse(sweep_scheduler.fetch(:schedule)).rough_frequency
+  end
+
+  test "omits listing_labeler entirely when LABEL_DAILY_LIMIT is unset" do
+    ENV.delete "LABEL_DAILY_LIMIT"
+
+    assert_not production_schedule.key? :listing_labeler
+  end
+
+  test "omits listing_labeler entirely when LABEL_DAILY_LIMIT is 0" do
+    ENV["LABEL_DAILY_LIMIT"] = "0"
+
+    assert_not production_schedule.key? :listing_labeler
+  end
+
+  test "schedules listing_labeler daily, just after Gemini's Pacific-midnight quota reset" do
+    ENV["LABEL_DAILY_LIMIT"] = "500"
+
+    listing_labeler = production_schedule.fetch :listing_labeler
+    assert_equal "ListingLabelJob", listing_labeler.fetch(:class)
+    assert_equal [ 500 ], listing_labeler.fetch(:args)
+    assert_equal "0 1 * * * America/Los_Angeles", Fugit::Nat.parse(listing_labeler.fetch(:schedule)).original
   end
 
   private
