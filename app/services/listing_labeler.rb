@@ -5,6 +5,10 @@ class ListingLabeler
     new.label_all limit:, force:
   end
 
+  def initialize(client: Llm::Client)
+    @client = client
+  end
+
   def label_all(limit:, force: false)
     scope = force ? Listing.all : Listing.where.missing(:listing_labels)
     scope.order(:id).limit(limit).each { |listing| label listing }
@@ -12,9 +16,11 @@ class ListingLabeler
 
   private
 
+  attr_reader :client
+
   def label(listing)
-    verdict = Llm::Client.classify_title listing.title
-    ListingLabelWriter.write listing:, label: verdict, model: Llm::Client.model
+    verdict = client.classify_title listing.title
+    ListingLabelWriter.write listing:, label: verdict, model: client.model
   rescue Llm::QuotaExceededError
     raise
   rescue StandardError => e
