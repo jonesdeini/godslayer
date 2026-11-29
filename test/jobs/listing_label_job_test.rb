@@ -4,16 +4,17 @@ require "test_helper"
 
 class ListingLabelJobTest < ActiveJob::TestCase
   setup do
+    @original_provider = ENV["LLM_PROVIDER"]
     ENV["LLM_PROVIDER"] = "anthropic"
     ENV["ANTHROPIC_API_KEY"] = "fake-key"
   end
 
   teardown do
-    ENV.delete "LLM_PROVIDER"
+    ENV["LLM_PROVIDER"] = @original_provider
     ENV.delete "ANTHROPIC_API_KEY"
   end
 
-  test "delegates to ListingLabeler with the given limit" do
+  test "labels through the real Llm::Client, honoring the given limit" do
     2.times do |i|
       Listing.create!(
         ebay_item_id: "v1|label-job-#{i}|0", title: "Test Listing #{i}", price: 10.00, currency: "USD",
