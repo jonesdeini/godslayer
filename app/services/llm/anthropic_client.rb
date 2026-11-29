@@ -25,6 +25,8 @@ module Llm
                         messages: [ { role: "user", content: Llm.classify_title_prompt(title) } ]
                       })
 
+      raise Llm::QuotaExceededError, response.body.to_s if response.status.code == 429
+
       JSON.parse(response.body.to_s).dig("content", 0, "text").strip
     end
   end

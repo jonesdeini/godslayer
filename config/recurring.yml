@@ -18,6 +18,12 @@ production:
     class: SweepSchedulerJob
     schedule: every <%= sweep_interval_hours %> hours
 <% end %>
+<% if (label_daily_limit = ENV.fetch("LABEL_DAILY_LIMIT", "0").to_i) > 0 %>
+  listing_labeler:
+    class: ListingLabelJob
+    args: [ <%= label_daily_limit %> ]
+    schedule: every day at 1am America/Los_Angeles
+<% end %>
   publish_ready_listings:
     class: PublishReadyListingsJob
     schedule: every 5 minutes

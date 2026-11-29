@@ -18,4 +18,11 @@ class Llm::AnthropicClientTest < ActiveSupport::TestCase
 
     assert_equal "computer", Llm::AnthropicClient.classify_title("Dell R630 Server 2x E5-2650v4")
   end
+
+  test "raises a quota error on 429" do
+    stub_request(:post, "https://api.anthropic.com/v1/messages")
+      .to_return(status: 429, body: { error: { message: "rate limited" } }.to_json)
+
+    assert_raises(Llm::QuotaExceededError) { Llm::AnthropicClient.classify_title "Dell R630 Server 2x E5-2650v4" }
+  end
 end

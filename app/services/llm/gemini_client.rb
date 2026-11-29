@@ -29,6 +29,7 @@ module Llm
 
       sleep @rate_limit_delay_seconds
 
+      raise Llm::QuotaExceededError, response.body.to_s if response.status.code == 429
       raise RequestError, "#{response.status}: #{response.body}" unless response.status.success?
 
       JSON.parse(response.body.to_s).dig("candidates", 0, "content", "parts", 0, "text").strip
