@@ -10,7 +10,7 @@ from sklearn.metrics import classification_report
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
-from godslayer_ml.api_client import fetch_listing_labels, post_title_classifier_model
+from godslayer_ml.api_client import fetch_training_examples, post_title_classifier_model
 from training.identity_tokens import extract_identity_tokens
 
 logger = logging.getLogger(__name__)
@@ -35,22 +35,21 @@ def build_pipeline(identity_tokens: set[str] | None = None) -> Pipeline:
     )
 
 
-def collect_identity_tokens(labels: pd.DataFrame) -> set[str]:
-    """Union of identity tokens across every search_keyword that has ever
-    matched any labeled listing (labels["search_keyword_phrases"], from each
-    listing's permanent listing_search_keywords history) - not scoped to
-    which keywords are active today, so retiring one can't silently stop
-    excluding the tokens tied to labels it already produced."""
+def collect_identity_tokens(examples: pd.DataFrame) -> set[str]:
+    """Union of identity tokens across the search_keyword phrase of every
+    training example. Search keywords are permanent once saved, so a
+    retired keyword's phrase still arrives with the examples it produced
+    and keeps its tokens excluded."""
     tokens: set[str] = set()
-    for phrases in labels["search_keyword_phrases"]:
-        tokens |= extract_identity_tokens(phrases)
+    for phrase in examples["search_keyword_phrase"]:
+        tokens |= extract_identity_tokens([phrase])
     return tokens
 
 
-def train(labels: pd.DataFrame) -> Pipeline:
-    identity_tokens = collect_identity_tokens(labels)
+def train(examples: pd.DataFrame) -> Pipeline:
+    identity_tokens = collect_identity_tokens(examples)
     x_train, x_test, y_train, y_test = train_test_split(
-        labels["title"], labels["label"], test_size=0.2, random_state=0, stratify=labels["label"]
+        examples["text"], examples["label"], test_size=0.2, random_state=0, stratify=examples["label"]
     )
 
     pipeline = build_pipeline(identity_tokens)
@@ -81,9 +80,9 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
 
     api_base_url = os.environ.get("GODSLAYER_API_URL", "http://localhost:3000")
-    labels = pd.DataFrame(fetch_listing_labels(api_base_url))
+    examples = pd.DataFrame(fetch_training_examples(api_base_url))
 
-    pipeline = train(labels)
+    pipeline = train(examples)
     weights = export_weights(pipeline, version=str(uuid.uuid4()))
     model = post_title_classifier_model(api_base_url, **weights)
     logger.info("Posted trained model version=%s (id=%s) to %s", weights["version"], model["id"], api_base_url)

@@ -7,8 +7,8 @@ def fetch_listing(listing_id: int, base_url: str) -> dict:
     return response.json()
 
 
-def fetch_listing_labels(base_url: str) -> list[dict]:
-    response = requests.get(f"{base_url}/api/listing_labels", timeout=30)
+def fetch_training_examples(base_url: str) -> list[dict]:
+    response = requests.get(f"{base_url}/api/training_examples", timeout=30)
     response.raise_for_status()
     return response.json()
 

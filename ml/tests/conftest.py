@@ -6,6 +6,6 @@ import pytest
 
 
 @pytest.fixture(scope="module")
-def listing_labels():
-    path = Path(__file__).parent / "fixtures" / "listing_labels.json.gz"
+def training_examples():
+    path = Path(__file__).parent / "fixtures" / "training_examples.json.gz"
     return json.loads(gzip.decompress(path.read_bytes()))
