@@ -51,10 +51,18 @@ class SearchKeywordsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "placeholder exclude", search_keywords(:one).reload.exclude_phrase
   end
 
-  test "update with a blank phrase re-renders the form" do
-    patch search_keyword_path(search_keywords(:one)), params: { search_keyword: { phrase: "" } }
+  test "update leaves the phrase alone even if one is submitted" do
+    patch search_keyword_path(search_keywords(:one)), params: { search_keyword: { phrase: "rewritten", active: false } }
 
-    assert_response :unprocessable_entity
-    assert_not_equal "", search_keywords(:one).reload.phrase
+    assert_redirected_to search_keyword_path(search_keywords(:one))
+    assert_equal "R730xd", search_keywords(:one).reload.phrase
+    assert_not search_keywords(:one).active
+  end
+
+  test "edit shows the phrase without a field to change it" do
+    get edit_search_keyword_path(search_keywords(:one))
+
+    assert_select "input[name='search_keyword[phrase]']", count: 0
+    assert_select "form", text: /R730xd/
   end
 end

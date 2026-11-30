@@ -26,7 +26,7 @@ class SearchKeywordsController < ApplicationController
   end
 
   def update
-    if search_keyword.update search_keyword_params
+    if search_keyword.update search_keyword_update_params
       redirect_to search_keyword, notice: "Keyword updated."
     else
       render :edit, status: :unprocessable_entity, locals: { search_keyword: }
@@ -47,5 +47,9 @@ class SearchKeywordsController < ApplicationController
 
   def search_keyword_params
     params.expect search_keyword: [ :phrase, :active, :exclude_phrase ]
+  end
+
+  def search_keyword_update_params
+    params.expect search_keyword: [ :active, :exclude_phrase ]
   end
 end

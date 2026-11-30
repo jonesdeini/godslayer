@@ -9,7 +9,11 @@
 
   <div>
     <%= form.label :phrase %>
-    <%= form.text_field :phrase %>
+    <% if search_keyword.new_record? %>
+      <%= form.text_field :phrase %>
+    <% else %>
+      <%= search_keyword.phrase %>
+    <% end %>
   </div>
 
   <div>
