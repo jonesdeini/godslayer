@@ -14,4 +14,10 @@ class SearchKeywordTest < ActiveSupport::TestCase
 
     refute duplicate.valid?
   end
+
+  test "phrase can't change once saved, so anything pointing at a keyword keeps meaning the same query" do
+    keyword = SearchKeyword.create! phrase: "permanent test phrase"
+
+    assert_raises(ActiveRecord::ReadonlyAttributeError) { keyword.phrase = "rewritten" }
+  end
 end
