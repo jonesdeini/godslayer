@@ -31,11 +31,23 @@ class TrainingExampleTest < ActiveSupport::TestCase
     assert_includes example.errors[:label], "is not included in the list"
   end
 
-  test "requires a labeler" do
+  test "requires a labeler once it has a label" do
     example = build_example labeler: nil
 
     assert_not example.valid?
     assert_includes example.errors[:labeler], "can't be blank"
+  end
+
+  test "is valid pending, with no label or labeler yet" do
+    assert build_example(label: nil, labeler: nil).valid?
+  end
+
+  test "splits into pending and labeled" do
+    labeled = build_example.tap(&:save!)
+    pending = build_example(text: "Not Labeled Yet", label: nil, labeler: nil).tap(&:save!)
+
+    assert_equal [ pending ], TrainingExample.pending.to_a
+    assert_equal [ labeled ], TrainingExample.labeled.to_a
   end
 
   test "requires a search keyword" do
