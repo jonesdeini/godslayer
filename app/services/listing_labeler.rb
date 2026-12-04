@@ -19,8 +19,7 @@ class ListingLabeler
   attr_reader :client
 
   def label(listing)
-    verdict = client.classify_title listing.title
-    ListingLabelWriter.write listing:, label: verdict, model: client.model
+    ListingLabelWriter.write listing:, label: client.label_title(listing.title), model: client.model
   rescue Llm::QuotaExceededError
     raise
   rescue StandardError => e

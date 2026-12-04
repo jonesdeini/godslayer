@@ -8,8 +8,8 @@ module Llm
 
     RequestError = Class.new StandardError
 
-    def self.classify_title(title)
-      new.classify_title title
+    def self.label_title(title)
+      new.label_title title
     end
 
     def self.model
@@ -20,11 +20,11 @@ module Llm
       @rate_limit_delay_seconds = rate_limit_delay_seconds
     end
 
-    def classify_title(title)
+    def label_title(title)
       response = HTTP.timeout(30)
                       .headers("x-goog-api-key" => ENV.fetch("GEMINI_API_KEY"))
                       .post(format(API_URL, MODEL), json: {
-                        contents: [ { parts: [ { text: Llm.classify_title_prompt(title) } ] } ]
+                        contents: [ { parts: [ { text: Llm.label_title_prompt(title) } ] } ]
                       })
 
       sleep @rate_limit_delay_seconds

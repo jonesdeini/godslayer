@@ -16,7 +16,7 @@ class Llm::GeminiClientTest < ActiveSupport::TestCase
       .with(headers: { "x-goog-api-key" => "fake-key" })
       .to_return(status: 200, body: { candidates: [ { content: { parts: [ { text: "computer" } ] } } ] }.to_json)
 
-    assert_equal "computer", Llm::GeminiClient.new(rate_limit_delay_seconds: 0).classify_title("Dell R630 Server 2x E5-2650v4")
+    assert_equal "computer", Llm::GeminiClient.new(rate_limit_delay_seconds: 0).label_title("Dell R630 Server 2x E5-2650v4")
   end
 
   test "raises a clear error instead of parsing an error response as a verdict" do
@@ -25,7 +25,7 @@ class Llm::GeminiClientTest < ActiveSupport::TestCase
       .to_return(status: 500, body: { error: { message: "Internal error" } }.to_json)
 
     error = assert_raises Llm::GeminiClient::RequestError do
-      Llm::GeminiClient.new(rate_limit_delay_seconds: 0).classify_title "Dell R630 Server 2x E5-2650v4"
+      Llm::GeminiClient.new(rate_limit_delay_seconds: 0).label_title "Dell R630 Server 2x E5-2650v4"
     end
     assert_match "500", error.message
   end
@@ -45,6 +45,6 @@ class Llm::GeminiClientTest < ActiveSupport::TestCase
   end
 
   def classify
-    Llm::GeminiClient.new(rate_limit_delay_seconds: 0).classify_title "Dell R630 Server 2x E5-2650v4"
+    Llm::GeminiClient.new(rate_limit_delay_seconds: 0).label_title "Dell R630 Server 2x E5-2650v4"
   end
 end

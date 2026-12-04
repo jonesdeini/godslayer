@@ -2,16 +2,16 @@
 
 module Llm
   class FakeClient
-    attr_reader :model, :classified_titles
+    attr_reader :model, :labeled_titles
 
     def initialize(*responses, model: "fake-model")
       @responses = responses
       @model = model
-      @classified_titles = []
+      @labeled_titles = []
     end
 
-    def classify_title(title)
-      @classified_titles << title
+    def label_title(title)
+      @labeled_titles << title
       raise "Llm::FakeClient has no response left for #{title.inspect}" if @responses.empty?
 
       response = @responses.shift

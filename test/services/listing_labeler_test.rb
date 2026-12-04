@@ -29,7 +29,7 @@ class ListingLabelerTest < ActiveSupport::TestCase
 
     ListingLabeler.new(client:).label_all limit: 10
 
-    assert_equal [ listing.title ], client.classified_titles
+    assert_equal [ listing.title ], client.labeled_titles
     assert_equal "computer", listing.reload.active_label.label
     assert_equal "fake-model", listing.active_label.model
     assert_equal "part", already_labeled.reload.active_label.label
@@ -41,7 +41,7 @@ class ListingLabelerTest < ActiveSupport::TestCase
 
     ListingLabeler.new(client:).label_all limit: 2
 
-    assert_equal 2, client.classified_titles.size
+    assert_equal 2, client.labeled_titles.size
   end
 
   test "force relabels listings that already have a label" do
@@ -74,7 +74,7 @@ class ListingLabelerTest < ActiveSupport::TestCase
 
     assert_raises(Llm::QuotaExceededError) { ListingLabeler.new(client:).label_all limit: 10 }
 
-    assert_equal [ labeled.title, stopped_at.title ], client.classified_titles
+    assert_equal [ labeled.title, stopped_at.title ], client.labeled_titles
     assert_equal "computer", labeled.reload.active_label.label
     assert_nil stopped_at.reload.active_label
     assert_nil never_tried.reload.active_label

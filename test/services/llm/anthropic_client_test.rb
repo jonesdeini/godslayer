@@ -16,13 +16,13 @@ class Llm::AnthropicClientTest < ActiveSupport::TestCase
       .with(headers: { "x-api-key" => "fake-key", "anthropic-version" => "2023-06-01" })
       .to_return(status: 200, body: { content: [ { type: "text", text: "computer" } ] }.to_json)
 
-    assert_equal "computer", Llm::AnthropicClient.classify_title("Dell R630 Server 2x E5-2650v4")
+    assert_equal "computer", Llm::AnthropicClient.label_title("Dell R630 Server 2x E5-2650v4")
   end
 
   test "raises a quota error on 429" do
     stub_request(:post, "https://api.anthropic.com/v1/messages")
       .to_return(status: 429, body: { error: { message: "rate limited" } }.to_json)
 
-    assert_raises(Llm::QuotaExceededError) { Llm::AnthropicClient.classify_title "Dell R630 Server 2x E5-2650v4" }
+    assert_raises(Llm::QuotaExceededError) { Llm::AnthropicClient.label_title "Dell R630 Server 2x E5-2650v4" }
   end
 end

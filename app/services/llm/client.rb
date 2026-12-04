@@ -4,8 +4,8 @@ module Llm
   class Client
     PROVIDERS = { "anthropic" => Llm::AnthropicClient, "gemini" => Llm::GeminiClient }.freeze
 
-    def self.classify_title(title)
-      provider.classify_title title
+    def self.label_title(title)
+      provider.label_title title
     end
 
     def self.model
