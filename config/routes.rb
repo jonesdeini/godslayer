@@ -20,7 +20,7 @@ Rails.application.routes.draw do
     resources :listings, only: [ :show ] do
       resources :determinations, only: [ :create ]
     end
-    resources :listing_labels, only: [ :index ]
+    resources :training_examples, only: [ :index ]
     resources :title_classifier_models, only: [ :create ]
   end
 end
