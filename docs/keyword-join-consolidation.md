@@ -26,30 +26,20 @@ written, nothing to keep in sync because there's only one copy of the
 fact. `ListingSearchKeyword` and `candidate_promoter.rb`'s matching write
 go away entirely.
 
-## Why not now
+## Why it was deferred, and what changed
 
-`GET /api/listing_labels` derives `search_keyword_phrases` from
-`Listing#search_keywords`, and `ml/training/train_classifier.py`'s
-`collect_identity_tokens()` depends on that field to know which brand/model
-words to exclude from the learned vocabulary - the mechanism that already
-caused one real leakage bug (identity tokens scoped per-listing instead of
-globally, caught by Codex, fixed same day).
+It was deferred because training read each label's keyword phrases through
+`Listing#search_keywords` (`GET /api/listing_labels`), and every real label
+was on a listing that predates `listing_candidates`, so deriving that
+association through candidates would have emptied the identity-token stop
+list. That blocker is gone: training now reads `training_examples`, and each
+example stores its own `search_keyword_id`. Changing how `Listing` reaches
+its keywords no longer affects training at all.
 
-Checked directly against the live API before deciding, not assumed:
+What's left is only the operational migration below, and whether the
+two-table duplication is worth doing it.
 
-```
-total labels: 1794
-labels with search_keyword_phrases populated via the current mechanism: 1794 (100%)
-```
-
-Every real training label today is against a listing that predates
-`listing_candidates` entirely - none of them have a `ListingCandidate` to
-read through. Switching `Listing#search_keywords` to derive `through:
-:listing_candidate` would have returned empty for all 1,794 of them, zeroing
-out `collect_identity_tokens()`'s entire input and silently reintroducing
-the exact leakage bug that was already found and fixed once.
-
-## What "carry the labels forward" would require
+## What the migration would require
 
 1. Backfill a synthetic `ListingCandidate` for every pre-candidate-system
    `Listing` - `title`, `ebay_item_id`, etc. are already sitting on the
