@@ -16,7 +16,7 @@ def test_train_preserves_both_classes_when_parts_are_a_minority():
     # holdout, removing every part from the training set.
     labels = pd.DataFrame(
         {
-            "title": [
+            "text": [
                 "Dell PowerEdge Server",
                 "HP ProLiant Server",
                 "Replacement Server Fan",
@@ -27,7 +27,7 @@ def test_train_preserves_both_classes_when_parts_are_a_minority():
                 "HP Z Workstation",
             ],
             "label": ["computer", "computer", "part", "computer", "computer", "computer", "part", "computer"],
-            "search_keyword_phrases": [[]] * 8,
+            "search_keyword_phrase": ["Server"] * 8,
         }
     )
 
@@ -39,37 +39,36 @@ def test_train_preserves_both_classes_when_parts_are_a_minority():
 
 
 @pytest.fixture(scope="module")
-def fixture_identity_tokens(listing_labels):
-    """Union of every identity token tied to any labeled listing in the real
-    production fixture, via its own search_keyword_phrases - same
-    computation train_classifier.collect_identity_tokens does."""
+def fixture_identity_tokens(training_examples):
+    """Union of every identity token tied to any example in the real
+    production fixture, via its search_keyword_phrase - same computation
+    train_classifier.collect_identity_tokens does."""
     tokens: set[str] = set()
-    for row in listing_labels:
-        tokens |= extract_identity_tokens(row["search_keyword_phrases"])
+    for row in training_examples:
+        tokens |= extract_identity_tokens([row["search_keyword_phrase"]])
     return tokens
 
 
 @pytest.fixture(scope="module")
-def trained_pipeline(listing_labels):
+def trained_pipeline(training_examples):
     """Matches what main() actually trains now: identity tokens collected
-    from every labeled listing's own search_keyword_phrases (permanent, via
-    listing_search_keywords - not today's active search_keywords), applied
-    as one global stop-word list so the same word can't be excluded in some
-    titles and leak through in others."""
-    return train(pd.DataFrame(listing_labels))
+    from every example's search_keyword_phrase, applied as one global
+    stop-word list so the same word can't be excluded in some titles and
+    leak through in others."""
+    return train(pd.DataFrame(training_examples))
 
 
 @pytest.mark.parametrize(
     "example",
     json.loads(
-        gzip.decompress((Path(__file__).parent / "fixtures" / "listing_label_predictions.json.gz").read_bytes())
+        gzip.decompress((Path(__file__).parent / "fixtures" / "training_example_predictions.json.gz").read_bytes())
     ),
-    ids=lambda example: example["title"],
+    ids=lambda example: example["text"],
 )
-def test_train_distinguishes_unseen_computers_and_parts(trained_pipeline, listing_labels, example):
-    assert example["title"] not in {row["title"] for row in listing_labels}
+def test_train_distinguishes_unseen_computers_and_parts(trained_pipeline, training_examples, example):
+    assert example["text"] not in {row["text"] for row in training_examples}
 
-    prediction = trained_pipeline.predict([example["title"]])
+    prediction = trained_pipeline.predict([example["text"]])
 
     assert prediction[0] == example["label"]
 
@@ -82,27 +81,27 @@ def test_identity_tokens_are_excluded_from_the_learned_vocabulary(trained_pipeli
         assert descriptive_word in vocabulary
 
 
-def test_generalizes_to_a_model_family_held_out_of_training_entirely(listing_labels):
+def test_generalizes_to_a_model_family_held_out_of_training_entirely(training_examples):
     # The in-distribution holdout tests above only prove the model works on
     # model families it already trained on. This is the harder, more
     # realistic check: a brand-new keyword with no labels yet still needs a
-    # usable verdict from general content alone. Excludes every row an HPE
-    # ML350 Gen10 keyword matched (32 real rows, an even 16/16 split) from
+    # usable verdict from general content alone. Excludes every example
+    # attributed to the HPE ML350 Gen10 keyword (30 real rows, 16/14) from
     # training entirely, then predicts on just those - this is also where a
     # keyword-driven leak like the one Codex caught would show up most
     # directly, since the held-out titles can't share any training rows
     # with their own identity tokens.
     held_out_phrase = '(ml350,"ml 350") (gen10,"gen 10",g10,"g 10")'
-    held_out = [row for row in listing_labels if held_out_phrase in row["search_keyword_phrases"]]
-    training_rows = [row for row in listing_labels if held_out_phrase not in row["search_keyword_phrases"]]
-    assert len(held_out) == 32
+    held_out = [row for row in training_examples if row["search_keyword_phrase"] == held_out_phrase]
+    training_rows = [row for row in training_examples if row["search_keyword_phrase"] != held_out_phrase]
+    assert len(held_out) == 30
 
     pipeline = train(pd.DataFrame(training_rows))
 
-    predictions = pipeline.predict([row["title"] for row in held_out])
+    predictions = pipeline.predict([row["text"] for row in held_out])
     correct = sum(prediction == row["label"] for prediction, row in zip(predictions, held_out))
 
-    # 23/32 (~72%) today - clearly better than the 50/50 chance a collapsed
+    # 23/30 (~77%) today - clearly better than the 50/50 chance a collapsed
     # or leaking model would produce, but well below in-distribution
     # accuracy, which is expected and worth keeping visible rather than
     # papered over. The bar here is "meaningfully generalizes," not "matches
@@ -121,9 +120,9 @@ def test_identity_tokens_stay_excluded_even_when_only_some_rows_matched_a_brand_
     # per-row, can't have this asymmetry.
     labels = pd.DataFrame(
         {
-            "title": ["Dell PowerEdge R640 Server"] * 40 + ["Dell PowerEdge R740 Fan"] * 40,
+            "text": ["Dell PowerEdge R640 Server"] * 40 + ["Dell PowerEdge R740 Fan"] * 40,
             "label": ["computer"] * 40 + ["part"] * 40,
-            "search_keyword_phrases": [['(r640,"r 640") (dell,poweredge)']] * 40 + [["r740"]] * 40,
+            "search_keyword_phrase": ['(r640,"r 640") (dell,poweredge)'] * 40 + ["r740"] * 40,
         }
     )
 
@@ -170,17 +169,17 @@ def test_export_weights_produces_json_able_data_matching_the_fitted_pipeline(tra
     json.dumps(weights)  # must be JSON-serializable, no numpy scalars
 
 
-def test_main_trains_on_rails_labels_and_uploads_exported_weights(monkeypatch, listing_labels, trained_pipeline):
-    fetch_labels = Mock(return_value=listing_labels)
+def test_main_trains_on_rails_examples_and_uploads_exported_weights(monkeypatch, training_examples, trained_pipeline):
+    fetch_examples = Mock(return_value=training_examples)
     upload = Mock(return_value={"id": 42})
     monkeypatch.setenv("GODSLAYER_API_URL", "http://api.example.com")
     monkeypatch.setattr(train_classifier, "load_dotenv", Mock())
-    monkeypatch.setattr(train_classifier, "fetch_listing_labels", fetch_labels)
+    monkeypatch.setattr(train_classifier, "fetch_training_examples", fetch_examples)
     monkeypatch.setattr(train_classifier, "post_title_classifier_model", upload)
     monkeypatch.setattr(train_classifier.uuid, "uuid4", lambda: "test-version")
 
     train_classifier.main()
 
-    fetch_labels.assert_called_once_with("http://api.example.com")
+    fetch_examples.assert_called_once_with("http://api.example.com")
     upload.assert_called_once_with("http://api.example.com", **export_weights(trained_pipeline, version="test-version"))
     json.dumps(upload.call_args.kwargs)

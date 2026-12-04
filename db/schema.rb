@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_021828) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_165621) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -169,6 +169,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_021828) do
     t.index ["version"], name: "index_title_classifier_models_on_version", unique: true
   end
 
+  create_table "training_examples", force: :cascade do |t|
+    t.string "text", null: false
+    t.string "label", null: false
+    t.string "labeler", null: false
+    t.bigint "search_keyword_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["search_keyword_id"], name: "index_training_examples_on_search_keyword_id"
+    t.index ["text"], name: "index_training_examples_on_text", unique: true
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "candidate_classifications", "listing_candidates"
@@ -181,4 +192,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_021828) do
   add_foreign_key "listing_labels", "listings"
   add_foreign_key "listing_search_keywords", "listings"
   add_foreign_key "listing_search_keywords", "search_keywords"
+  add_foreign_key "training_examples", "search_keywords"
 end

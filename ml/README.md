@@ -27,9 +27,10 @@ uv run --group training pytest
 
 ## Train and upload the title classifier
 
-Deploy the Rails model-upload endpoint from PR #46 first. The target Rails app
-must expose `GET /api/listing_labels` and `POST /api/title_classifier_models`,
-and have labeled examples of both computers and parts.
+Trains against the Rails app's `GET /api/training_examples` and uploads to
+`POST /api/title_classifier_models`, so the target app needs training examples
+of both computers and parts (`bin/rails training_examples:backfill` copies
+labeled listings in).
 
 From `ml/`, configure `GODSLAYER_API_URL` in `.env` for the intended Rails app,
 then run:
