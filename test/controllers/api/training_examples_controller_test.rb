@@ -28,4 +28,12 @@ class Api::TrainingExamplesControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal [ "Xenon" ], JSON.parse(response.body).map { |row| row["search_keyword_phrase"] }
   end
+
+  test "leaves out pending examples that have no label yet" do
+    TrainingExample.create! text: "Pending Title", search_keyword: search_keywords(:one)
+
+    get api_training_examples_path
+
+    assert_equal [], JSON.parse(response.body)
+  end
 end
