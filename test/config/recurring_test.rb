@@ -37,25 +37,25 @@ class RecurringConfigTest < ActiveSupport::TestCase
     assert_equal 3_600, Fugit::Nat.parse(sweep_scheduler.fetch(:schedule)).rough_frequency
   end
 
-  test "omits listing_labeler entirely when LABEL_DAILY_LIMIT is unset" do
+  test "omits training_example_labeler entirely when LABEL_DAILY_LIMIT is unset" do
     ENV.delete "LABEL_DAILY_LIMIT"
 
-    assert_not production_schedule.key? :listing_labeler
+    assert_not production_schedule.key? :training_example_labeler
   end
 
-  test "omits listing_labeler entirely when LABEL_DAILY_LIMIT is 0" do
+  test "omits training_example_labeler entirely when LABEL_DAILY_LIMIT is 0" do
     ENV["LABEL_DAILY_LIMIT"] = "0"
 
-    assert_not production_schedule.key? :listing_labeler
+    assert_not production_schedule.key? :training_example_labeler
   end
 
-  test "schedules listing_labeler daily, just after Gemini's Pacific-midnight quota reset" do
+  test "schedules training_example_labeler daily, just after Gemini's Pacific-midnight quota reset" do
     ENV["LABEL_DAILY_LIMIT"] = "500"
 
-    listing_labeler = production_schedule.fetch :listing_labeler
-    assert_equal "ListingLabelJob", listing_labeler.fetch(:class)
-    assert_equal [ 500 ], listing_labeler.fetch(:args)
-    assert_equal "0 1 * * * America/Los_Angeles", Fugit::Nat.parse(listing_labeler.fetch(:schedule)).original
+    training_example_labeler = production_schedule.fetch :training_example_labeler
+    assert_equal "TrainingExampleLabelJob", training_example_labeler.fetch(:class)
+    assert_equal [ 500 ], training_example_labeler.fetch(:args)
+    assert_equal "0 1 * * * America/Los_Angeles", Fugit::Nat.parse(training_example_labeler.fetch(:schedule)).original
   end
 
   private

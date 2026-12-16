@@ -5,7 +5,10 @@ class TrainingExample < ApplicationRecord
 
   belongs_to :search_keyword
 
+  scope :pending, -> { where label: nil }
+  scope :labeled, -> { where.not label: nil }
+
   validates :text, presence: true, uniqueness: true
-  validates :label, inclusion: { in: LABELS }
-  validates :labeler, presence: true
+  validates :label, inclusion: { in: LABELS }, allow_nil: true
+  validates :labeler, presence: true, if: :label?
 end
